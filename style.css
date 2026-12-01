@@ -265,3 +265,59 @@ details.les[open]>summary::after{transform:rotate(-135deg)}
 .opts.three{grid-template-columns:repeat(3,1fr)}
 
 .cend{color:var(--blue);font-weight:800}
+
+/* ===== refonte visuelle (v16) : couleurs par jeu, animations, retour sensoriel ===== */
+:root{--accent2:#7a4fe0;--ease:cubic-bezier(.2,.8,.2,1)}
+.brand{background:linear-gradient(90deg,var(--blue),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.card{border-radius:18px}
+#view.enter{animation:viewin .38s var(--ease)}
+@keyframes viewin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}45%{transform:translateX(7px)}70%{transform:translateX(-4px)}}
+@keyframes slideup{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
+/* boutons */
+.btn{transition:transform .12s var(--ease),box-shadow .2s,filter .2s;box-shadow:0 8px 16px -12px var(--blue)}
+.btn:active:not([disabled]){transform:scale(.97)}
+.btn:not(.ghost):not(.soft):not(.good):not(.bad){background:linear-gradient(135deg,var(--blue),color-mix(in srgb,var(--blue) 62%,var(--accent2)));border-color:transparent}
+.btn.soft,.btn.ghost{box-shadow:none}
+@media (hover:hover){.btn:hover:not([disabled]){filter:brightness(1.06)}}
+/* onglets */
+.tab{position:relative;transition:background .2s,color .2s}
+.tab svg{transition:transform .25s var(--ease)}
+.tab[aria-current="page"] svg{transform:translateY(-1px) scale(1.1)}
+.tab[aria-current="page"]::after{content:"";position:absolute;left:32%;right:32%;bottom:-4px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--accent2))}
+/* accueil : bandeau dégradé */
+.hero2{background:linear-gradient(135deg,#27409f 0%,#5a44d2 62%,#8a4fe0 100%);color:#fff;border:0;box-shadow:0 18px 30px -22px #2a2a8f}
+.hero2 .muted{color:rgba(255,255,255,.82)}
+.hero2 .ring svg circle:nth-child(1){stroke:rgba(255,255,255,.25)}
+.hero2 .ring svg circle:nth-child(2){stroke:#fff;transition:stroke-dashoffset 1s var(--ease)}
+.hero2 .ring .num small{color:rgba(255,255,255,.8)}
+.hero2 h1{font-size:23px}
+/* jeux : une couleur par jeu */
+.mode{--c:var(--blue);position:relative;overflow:hidden;animation:rise .45s var(--ease) both;animation-delay:calc(var(--i,0)*40ms);transition:transform .15s var(--ease),box-shadow .2s}
+.mode::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.mode svg{width:36px;height:36px;padding:7px;border-radius:11px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.mode:active{transform:scale(.97)}
+@media (hover:hover){.mode:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px var(--c)}}
+.modes.feat{gap:12px}
+.modes.feat .mode{min-height:98px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 13%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--c) 35%,var(--line))}
+.modes.feat .mode b{font-size:16px}
+.mode[data-m=recog]{--c:#2547b5}.mode[data-m=write]{--c:#7a4fe0}.mode[data-m=dict]{--c:#0e8fb0}.mode[data-m=pairs]{--c:#d9701a}.mode[data-m=genre]{--c:#17794e}.mode[data-m=build]{--c:#c42d28}.mode[data-m=ik]{--c:#b0448b}.mode[data-m=alpha]{--c:#3b6fd6}.mode[data-m=scramble]{--c:#25897a}.mode[data-m=blitz]{--c:#d4521f}.mode[data-m=tf]{--c:#5667cf}.mode[data-m=poss]{--c:#8a5cc7}.mode[data-m=exam]{--c:#384d86}
+.mode[data-m=dlg]{--c:#0f8f8a}.mode[data-m=conj]{--c:#d1478d}.mode[data-m=plur]{--c:#2e7dd1}.mode[data-m=adj]{--c:#7b57d6}.mode[data-m=acc]{--c:#cc6a1b}.mode[data-m=chey]{--c:#1f9d6b}.mode[data-m=gap]{--c:#0f8f8a}.mode[data-m=quest]{--c:#b9459a}.mode[data-m=cols]{--c:#3d7ad9}.mode[data-m=theme]{--c:#7a8f10}.mode[data-m=abc]{--c:#d1478d}.mode[data-m=anto]{--c:#cf4b3b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mode::before{background:color-mix(in srgb,var(--c) 70%,#fff)}:root:not([data-theme="light"]) .mode svg{color:color-mix(in srgb,var(--c) 52%,#fff);background:color-mix(in srgb,var(--c) 30%,transparent)}}
+/* séance : retour visuel */
+#stage.pop-ok{animation:pop .38s var(--ease)}
+#stage.shake{animation:shake .42s}
+#fb:not([hidden]){animation:slideup .28s var(--ease)}
+.opt{transition:transform .12s var(--ease),border-color .2s,background .2s}
+.opt:active:not([disabled]){transform:scale(.98)}
+.opt.good{animation:pop .4s var(--ease)}
+.opt.wrong{animation:shake .42s}
+.tile{transition:transform .12s var(--ease)}
+.tile:active:not([disabled]){transform:scale(.95)}
+.bar i{background:linear-gradient(90deg,#17794e,#53cf92);transition:width .45s var(--ease)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:120}
+.summary h2{font-size:28px;background:linear-gradient(90deg,var(--blue),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sgrid .card b{font-size:26px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
