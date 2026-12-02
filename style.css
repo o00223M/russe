@@ -321,3 +321,14 @@ details.les[open]>summary::after{transform:rotate(-135deg)}
 .summary h2{font-size:28px;background:linear-gradient(90deg,var(--blue),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sgrid .card b{font-size:26px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* onglet alphabet */
+.alpha-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.alpha-row .ltile{min-width:72px}
+.alpha-row.inline{gap:10px;align-items:center}
+.alpha-row.inline .ru{font-size:36px}
+.gap{display:inline-grid;place-items:center;min-width:46px;height:46px;border:3px dashed var(--blue);border-radius:12px;color:var(--blue);font-weight:800;font-size:26px}
+.ltile .num{display:block;font-size:10px;color:var(--muted);font-weight:800}
+.agroup{display:grid;gap:10px}
+.agl{font-size:28px;letter-spacing:3px;margin-top:4px;color:var(--blue)}
+.mode[data-m=amem]{--c:#2e7dd1}.mode[data-m=aall]{--c:#d1478d}.mode[data-m=aseq]{--c:#7b57d6}.mode[data-m=atype]{--c:#cc6a1b}.mode[data-m=asort]{--c:#17794e}.mode[data-m=aord]{--c:#0e8fb0}

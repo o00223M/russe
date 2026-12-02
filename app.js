@@ -425,6 +425,7 @@ function normalizeState(o){
   d.set=Object.assign(d.set,o.set||{});
   d.newToday=o.newToday&&o.newToday.d?o.newToday:d.newToday;
   d.up=+o.up||0;
+  d.ab=o.ab&&typeof o.ab==='object'?o.ab:{};
   return d;
 }
 function loadLocal(){try{const j=localStorage.getItem(LSK);if(j)return JSON.parse(j)}catch(e){}return null}
@@ -538,6 +539,7 @@ function answered(ex,ok,info){
 function endRun(){
   clearInterval(R.timer);save();updateHeader();
   const tot=R.ok+R.ko,acc=tot?Math.round(R.ok/tot*100):100;
+  if(window._abk){S.ab=S.ab||{};S.ab[window._abk]=Math.max(S.ab[window._abk]||0,acc);save()}
   if(acc>=60){sfx('end');confetti(acc>=90?140:80)}
   $('#fb').hidden=true;
   $('#rbar').style.width='100%';
@@ -726,7 +728,7 @@ const modeShown=(id,F)=>!MODE_L[id]||F==='all'||MODE_L[id].includes(+F);
 EX.gch=ex=>choose(ex,ex.o);
 EX.gtype=ex=>typeUI(ex,ex.u);
 EX.gorder=ex=>{
-  const items=ex.items;const sorted=items.slice().sort((a,b)=>strip(a).toLowerCase().localeCompare(strip(b).toLowerCase(),'ru'));
+  const items=ex.items;const sorted=items.slice().sort(abcCmp);
   const order=shuf(items.map((_,i)=>i));let placed=[];
   $('#stage').innerHTML=`<div class="q">Range ces mots dans l’ordre alphabétique</div><div class="card flat" id="crows"></div><div class="tiles" id="bank"></div><button class="btn block" id="chk" disabled>Vérifier</button>`;
   const draw=()=>{
@@ -768,6 +770,74 @@ const gchBuild={
   abc(){const ws=W.filter(w=>w.Ls.includes(5)&&/^[а-яё]{3,}$/i.test(w.pk)).map(w=>w.ru);const q=[];for(let i=0;i<4;i++)q.push({t:'gorder',items:shuf(ws.slice()).slice(0,5)});return q},
   anto(){const q=[];const pool=ANTO.flatMap(p=>[[p[0],p[1]],[p[1],p[0]]]);shuf(pool).slice(0,10).forEach(([a,b])=>{const o=shuf(pool.map(p=>p[1]).filter(z=>z!==b&&z!==a)).slice(0,3).concat([b]);
       q.push({t:'gch',o:{q:'Trouve le contraire',box:`<div class="mid ru" style="font-size:32px">${ru(a)}</div><div class="small muted">${esc(FRW(a))}</div>`,cls:'',opts:shuf(o).map(z=>({h:`<span class="ru" style="font-size:24px">${plainRu(z)}</span>`,v:strip(z)})),right:strip(b),ans:`<span class="ru">${ru(a)} ↔ ${ru(b)}</span>`,say:b}})});return q}
+};
+/* ----- onglet Alphabet : mémoriser l'ordre et classer ----- */
+const AB='абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
+const abcKey=w=>[...strip(w).toLowerCase()].map(c=>{const k=AB.indexOf(c);return String.fromCharCode(48+(k<0?60:k))}).join('');
+const abcCmp=(a,b)=>{const x=abcKey(a),y=abcKey(b);return x<y?-1:x>y?1:0};
+const AGROUPS=[[0,6],[7,13],[14,20],[21,27],[28,32]];
+const ATITLE={amem:'Mémoriser l’ordre',aseq:'Quelle lettre ?',aall:'Alphabet complet',atype:'Écrire l’alphabet',asort:'Classer des mots',aord:'Classer des lettres'};
+const lt=i=>`<span class="ru" style="font-size:30px;font-weight:700">${LET[i].U}${LET[i].l}</span>`;
+const ltS=i=>`<span class="ru" style="font-size:22px">${LET[i].U}${LET[i].l}</span>`;
+const abSeq=(a,b)=>{const o=[];for(let i=a;i<=b;i++)o.push(i);return o};
+EX.aintro=ex=>{
+  const [a,b]=ex.g;const ids=abSeq(a,b);
+  $('#stage').innerHTML=`<div class="q">Lettres ${a+1} à ${b+1} de l’alphabet</div><div class="card flat"><div class="alpha-row">${ids.map(i=>`<button class="ltile" data-say="${esc(LET[i].name)}"><small class="num">${i+1}</small><span class="ru">${LET[i].U}${LET[i].l}</span><small>${esc(LET[i].name)}</small></button>`).join('')}</div><p class="small muted" style="margin-top:10px">Touche une lettre pour entendre son nom. Dis la série à voix haute trois fois : <b class="ru" style="font-size:20px">${ids.map(i=>LET[i].U).join(' ')}</b></p></div><div class="row" style="justify-content:center"><button class="btn ghost" id="sayall">Écouter la série</button></div><button class="btn block" id="idone">Je m’entraîne</button>`;
+  $('#sayall').onclick=()=>sayMany(ids.map(i=>LET[i].name));
+  addXP(3);$('#idone').onclick=()=>{R.i++;nextEx()};
+};
+EX.aseq=ex=>{
+  const k=ex.k,i=ex.i;let q,box,right,opts,ans;
+  const dist=(r,skip)=>shuf(abSeq(0,32).filter(j=>j!==r&&j!==skip&&Math.abs(j-r)<=4)).slice(0,3);
+  if(k==='next'){q='Quelle lettre vient APRÈS…';box=`<div class="mid">${lt(i)}</div>`;right=i+1;opts=shuf(dist(i+1,i).concat([i+1]));ans=`${ltS(i)} → ${ltS(i+1)}`}
+  else if(k==='prev'){q='Quelle lettre vient AVANT…';box=`<div class="mid">${lt(i)}</div>`;right=i-1;opts=shuf(dist(i-1,i).concat([i-1]));ans=`${ltS(i-1)} → ${ltS(i)}`}
+  else if(k==='num'){q=`Quelle est la lettre n° ${i+1} ?`;box=`<div class="mid" style="font-size:44px;font-weight:800">${i+1}</div>`;right=i;opts=shuf(dist(i,-1).concat([i]));ans=`${i+1} → ${ltS(i)}`}
+  else{q='Quelle est la place de cette lettre ?';box=`<div class="mid">${lt(i)}</div>`;right=i+1;opts=shuf(dist(i,-1).map(x=>x+1).concat([i+1]));ans=`${ltS(i)} = n° ${i+1}`}
+  const isNum=k==='pos';
+  choose(ex,{q,box,cls:'',opts:opts.map(x=>({h:isNum?`<span style="font-size:30px;font-weight:800">${x}</span>`:lt(x),v:x})),right,ans,say:LET[k==='next'?i+1:k==='prev'?i-1:i].name});
+};
+EX.afill=ex=>{
+  const s=ex.s,m=ex.m;const ids=abSeq(s,s+5);const miss=ids[m];
+  const o=shuf(abSeq(0,32).filter(j=>j!==miss&&Math.abs(j-miss)<=4)).slice(0,3).concat([miss]);
+  choose(ex,{q:'Quelle lettre manque ?',box:`<div class="alpha-row inline">${ids.map((j,x)=>x===m?`<span class="gap">?</span>`:`<span class="ru">${LET[j].U}</span>`).join('')}</div>`,cls:'',opts:shuf(o).map(x=>({h:lt(x),v:x})),right:miss,ans:ids.map(j=>`<span class="ru">${LET[j].U}</span>`).join(' '),say:LET[miss].name});
+};
+EX.atype=ex=>{
+  const a=ex.a,n=ex.n,pre=ex.pre;const shown=abSeq(a,a+pre-1),need=abSeq(a+pre,a+pre+n-1);
+  const answer=need.map(j=>LET[j].l).join('');
+  typeUI(ex,{q:'Continue l’alphabet : écris les lettres suivantes',box:`<div class="alpha-row inline">${shown.map(j=>`<span class="ru">${LET[j].U}</span>`).join('')}<span class="gap">…</span></div><div class="small muted">${n} lettre${n>1?'s':''} à écrire, dans l’ordre</div>`,answer,len:n,ans:abSeq(a,a+pre+n-1).map(j=>`<span class="ru">${LET[j].U}</span>`).join(' '),say:LET[need[0]].name});
+};
+EX.aorder=ex=>{
+  const ids=ex.ids;const tiles=shuf(ids.slice());let placed=[];
+  $('#stage').innerHTML=`<div class="q">${esc(ex.q||'Remets les lettres dans l’ordre de l’alphabet')}</div><div class="line" id="line" aria-label="Ton ordre"></div><div class="tiles" id="bank"></div><button class="btn block" id="chk" disabled>Vérifier</button>`;
+  const draw=()=>{
+    $('#line').innerHTML=placed.map(i=>`<button class="tile" data-i="${i}"><span class="ru">${LET[i].U}${LET[i].l}</span></button>`).join('');
+    $('#bank').innerHTML=tiles.map(i=>placed.includes(i)?'':`<button class="tile" data-i="${i}"><span class="ru">${LET[i].U}${LET[i].l}</span></button>`).join('');
+    $('#chk').disabled=placed.length!==ids.length;
+    $$('.tile',$('#stage')).forEach(b=>b.onclick=()=>{if(R.locked)return;const i=+b.dataset.i;if(placed.includes(i))placed=placed.filter(x=>x!==i);else placed.push(i);draw()});
+  };
+  draw();
+  $('#chk').onclick=()=>{
+    if(R.locked)return;const sorted=ids.slice().sort((x,y)=>x-y);const ok=placed.every((v,i)=>v===sorted[i]);
+    $$('.tile').forEach(b=>b.disabled=true);$('#chk').disabled=true;
+    answered(ex,ok,{ans:sorted.map(j=>`<span class="ru">${LET[j].U}</span>`).join(' '),note:ok?'':'Reprends la série à voix haute : '+sorted.slice(0,6).map(j=>LET[j].U).join(' ')+' …'});
+  };
+};
+const abBuild={
+  amem(p){const g=AGROUPS[+String(p).replace(/\D/g,'')||0];const [a,b]=g;const q=[{t:'aintro',g}];
+    const ks=['next','prev','next','num','pos','prev'];ks.forEach((k,x)=>{let i=a+((Math.random()*(b-a+1))|0);if(k==='next'&&i>=b)i=b-1;if(k==='next'&&i<a)i=a;if(k==='prev'&&i<=a)i=a+1;if(k==='prev'&&i>b)i=b;q.push({t:'aseq',k,i})});
+    for(let x=0;x<2;x++){const s=Math.min(Math.max(a-1+x,0),27);q.push({t:'afill',s,m:1+((Math.random()*4)|0)})}
+    q.push({t:'aorder',ids:abSeq(a,b)});
+    q.push({t:'atype',a,pre:Math.min(2,b-a),n:Math.max(1,b-a-1)});
+    q.push({t:'aorder',ids:abSeq(a,b),q:'Encore une fois : remets la série dans l’ordre'});return q},
+  aseq(){const q=[];const ks=['next','prev','num','pos'];for(let x=0;x<12;x++){const k=ks[x%4];let i=(Math.random()*33)|0;if(k==='next')i=Math.min(i,31);if(k==='prev')i=Math.max(i,1);q.push({t:'aseq',k,i})}return shuf(q)},
+  aall(){const q=[];AGROUPS.forEach(g=>q.push({t:'aorder',ids:abSeq(g[0],g[1]),q:`Lettres ${g[0]+1} à ${g[1]+1} : dans l’ordre`}));for(let x=0;x<4;x++)q.push({t:'afill',s:(Math.random()*27)|0,m:1+((Math.random()*4)|0)});
+    abBuild.aseq().slice(0,6).forEach(x=>q.push(x));q.push({t:'atype',a:0,pre:3,n:5});q.push({t:'atype',a:14,pre:2,n:6});q.push({t:'aorder',ids:abSeq(0,32),q:'Défi : les 33 lettres dans l’ordre'});return q},
+  atype(){const q=[];[0,7,14,21,26].forEach(a=>q.push({t:'atype',a,pre:2,n:Math.min(5,33-a-2)}));return q},
+  aord(){const q=[];for(let x=0;x<5;x++){const ids=shuf(abSeq(0,32)).slice(0,6+x).sort((a,b)=>a-b);q.push({t:'aorder',ids})}return q},
+  asort(p){const ws=W.filter(w=>/^[а-яё]{3,}$/i.test(w.pk)).map(w=>w.ru);const q=[];
+    if(p==='hard'){const by={};ws.forEach(w=>{const f=strip(w)[0].toLowerCase();(by[f]=by[f]||[]).push(w)});const g=Object.values(by).filter(a=>a.length>=4);shuf(g).slice(0,5).forEach(a=>q.push({t:'gorder',items:shuf(a.slice()).slice(0,5)}))}
+    else{const used=new Set();let guard=0;while(q.length<6&&guard++<200){const it=shuf(ws.slice()).slice(0,5);const f=new Set(it.map(w=>strip(w)[0].toLowerCase()));if(f.size===5)q.push({t:'gorder',items:it})}}
+    return q}
 };
 function contour(n){
   const d={1:'M4 12H70L96 30',2:'M4 28L22 8H44L74 30',4:'M4 8H26L36 26H64L98 6',3:'M4 26H62C80 26 88 20 98 6'}[n];
@@ -959,6 +1029,7 @@ function buildMode(id,p){
   else if(id==='tf')shuf(pool.filter(w=>IMG[w.pk])).slice(0,12).forEach(w=>q.push({t:'tf',key:w.k,w}));
   else if(id==='poss'){const ns=pool.filter(w=>w.g);const ps=['мой','твой','наш','ваш'];ns.slice(0,12).forEach(w=>q.push({t:'poss',w,p:pick(ps)}))}
   else if(id==='exam'){pool.slice(0,10).forEach(w=>q.push({t:'typeru',key:w.k,w}));shuf(sp).slice(0,3).forEach(x=>q.push({t:'build',key:x.key,s:x,ens:true}))}
+  else if(id in abBuild){abBuild[id](p).forEach(x=>q.push(x))}
   else if(id==='plur'||id==='adj'||id==='acc'||id==='chey'||id==='gap'||id==='quest'||id==='cols'||id==='theme'||id==='abc'||id==='anto'){gchBuild[id]().forEach(x=>{if(x.o&&GNOTE[id])x.o.note=GNOTE[id];q.push(x)})}
   else if(id==='conj'){
     const vs=p==='l4'?CONJ.slice(0,4):CONJ.slice();
@@ -979,7 +1050,7 @@ function buildMode(id,p){
 }
 
 /* ===== vues, routeur, événements ===== */
-const TABS=[['today','Aujourd’hui','home'],['alphabet','Alphabet','type'],['lessons','Leçons','book'],['phrases','Phrases','chat'],['words','Dico','list']];
+const TABS=[['today','Aujourd’hui','home'],['lessons','Leçons','book'],['phrases','Phrases','chat'],['words','Dico','list'],['alphabet','Alphabet','type']];
 let V='today',WF={q:'',f:'all'},hideFr=true;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function updateHeader(){
@@ -1027,7 +1098,16 @@ VIEWS.today=()=>{
   <div class="card flat small"><b>Pour ton prof</b><br>Connaître tous les mots et savoir les écrire : mode <i>Écrire</i> et <i>Dictée</i>. Écrire des phrases avec les mots : mode <i>Phrases</i>. Écrire les réponses : les exercices avec clavier russe.</div></section>`;
 };
 let POOL='all';
-VIEWS.alphabet=()=>`<section class="sec"><h2>L’alphabet russe</h2><p class="lead">Touche une lettre pour l’écouter et voir un exemple. Les lettres en pointillés ne sont pas encore dans ton manuel.</p><div class="agrid">${LET.map(l=>`<button class="ltile ${l.book?'':'off'}" data-act="letter" data-i="${l.i}"><span class="ru">${l.U}${l.l}</span><small>${esc(l.snd)}</small></button>`).join('')}</div><button class="btn block" data-act="mode" data-m="alpha">S’entraîner sur les lettres</button></section>`;
+VIEWS.alphabet=()=>{
+  const ab=S.ab||{};const gs=AGROUPS.map((g,gi)=>({g,gi,best:ab['amem:g'+gi]||0}));const done=gs.filter(x=>x.best>=80).length;
+  const mt=(id,t,sub,p)=>`<button class="mode" data-act="mode" data-m="${id}"${p?` data-p="${p}"`:''}>${ico((MODES.find(m=>m[0]===id)||[0,0,0,'type'])[3]||'type')}<b>${t}</b><span>${sub}</span></button>`;
+  return `<section class="sec"><h2>L’alphabet russe</h2><p class="lead">33 lettres. Apprends-les dans l’ordre, par petits groupes, puis classe-les.</p>
+  <div class="card"><div class="row" style="justify-content:space-between"><b>Ton alphabet dans l’ordre</b><span class="pill ${done===5?'g':''}">${done}/5 groupes</span></div><div class="meter" style="margin-top:8px"><i style="width:${done/5*100}%;background:var(--green)"></i></div><p class="small muted" style="margin-top:6px">Un groupe est maîtrisé à partir de 80 % de réussite.</p></div></section>
+  <section class="sec"><h2>1. Mémoriser l’ordre</h2>${gs.map(x=>`<div class="card agroup"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>Groupe ${x.gi+1} · lettres ${x.g[0]+1} à ${x.g[1]+1}</b><div class="ru agl">${abSeq(x.g[0],x.g[1]).map(i=>LET[i].U).join(' ')}</div></div><span class="pill ${x.best>=80?'g':x.best?'a':''}">${x.best?x.best+' %':'à faire'}</span></div><button class="btn ${x.best>=80?'soft':''} block" data-act="mode" data-m="amem" data-p="g${x.gi}">${x.best?'Réviser':'Apprendre'} ce groupe</button></div>`).join('')}</section>
+  <section class="sec"><h2>2. Tout l’alphabet</h2><div class="modes">${mt('aall','Défi complet','Les 33 lettres dans l’ordre')}${mt('aseq','Quelle lettre ?','Avant, après, numéro')}${mt('atype','Écrire l’alphabet','Continue la série au clavier')}${mt('aord','Classer des lettres','Remets-les en ordre')}</div></section>
+  <section class="sec"><h2>3. Classer des mots par ordre alphabétique</h2><div class="modes">${mt('asort','Facile','Premières lettres différentes','easy')}${mt('asort','Difficile','Même première lettre','hard')}</div></section>
+  <section class="sec"><h2>Les 33 lettres</h2><p class="lead">Touche une lettre pour l’écouter et voir un exemple. Les lettres en pointillés ne sont pas encore dans ton manuel.</p><div class="agrid">${LET.map(l=>`<button class="ltile ${l.book?'':'off'}" data-act="letter" data-i="${l.i}"><small class="num">${l.i+1}</small><span class="ru">${l.U}${l.l}</span><small>${esc(l.snd)}</small></button>`).join('')}</div><div class="row"><button class="btn ghost grow" data-act="sayab">Écouter l’alphabet</button><button class="btn soft grow" data-act="mode" data-m="alpha">Lettres et sons</button></div></section>`;
+};
 VIEWS.lessons=()=>{
   return `<section class="sec"><h2>Les leçons</h2><p class="lead">Les règles de ton manuel, expliquées, avec les mots de chaque leçon.</p>
   ${[5,4,3,2,1].map(L=>{
@@ -1116,7 +1196,7 @@ document.addEventListener('click',e=>{
     case 'np':S.set.np=+a.dataset.n;save();renderView();toast(a.dataset.n+' mots par jour');break;
     case 'learn':{const L=+a.dataset.l;const q=buildLesson(L);if(!q.length){toast('Rien à apprendre ici');break}startRun(q,'Leçon '+L,()=>{const q2=buildLesson(L);if(q2.length)startRun(q2,'Leçon '+L,true)})}break;
     case 'pool':POOL=a.dataset.p;renderView();break;
-    case 'mode':{const p=a.dataset.p||POOL,id=a.dataset.m;const q=buildMode(id,p);if(!q.length){toast('Pas assez de mots pour ce mode');break}startRun(q,(MODES.find(m=>m[0]===id)||[0,''])[1],()=>{const q2=buildMode(id,p);if(q2.length)startRun(q2,(MODES.find(m=>m[0]===id)||[0,''])[1],true)})}break;
+    case 'mode':{const p=a.dataset.p||POOL,id=a.dataset.m;const q=buildMode(id,p);window._abk=ATITLE[id]?id+':'+p:null;if(!q.length){toast('Pas assez de mots pour ce mode');break}startRun(q,(MODES.find(m=>m[0]===id)||[0,ATITLE[id]||''])[1],()=>{const q2=buildMode(id,p);if(q2.length)startRun(q2,(MODES.find(m=>m[0]===id)||[0,ATITLE[id]||''])[1],true)})}break;
     case 'again':if(typeof R.again==='function')R.again();break;
     case 'end':closeRun();break;
     case 'word':wordSheet(a.dataset.k);break;
@@ -1125,6 +1205,7 @@ document.addEventListener('click',e=>{
     case 'settings':settingsSheet();break;
     case 'export':{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='progression-russe-'+dkey()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Sauvegarde téléchargée')}break;
     case 'import':{const f=$('#impf');f.onchange=()=>{const fl=f.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||typeof o!=='object'||!o.cards)throw 0;S=normalizeState(o);save();applySettings();closeSheet&&closeSheet();renderView();toast('Progression restaurée')}catch(e){toast('Fichier non valide')}};r.readAsText(fl)};f.click()}break;
+    case 'sayab':sayMany(LET.map(l=>l.name));break;
     case 'set':{const k=a.dataset.key,v=a.dataset.v;S.set[k]=(['goal','np'].includes(k))?+v:v==='1';save();applySettings();settingsSheet();renderView()}break;
     case 'filt':WF.f=a.dataset.f;renderView();break;
     case 'dsort':WF.s=WF.s==='fr'?'ru':'fr';renderView();break;
