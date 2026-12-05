@@ -366,3 +366,8 @@ details.les[open]>summary::after{transform:rotate(-135deg)}
 .fo.good{border-color:var(--green);background:var(--green-soft)}
 .fo.wrong{border-color:var(--red);background:var(--red-soft)}
 .mode[data-m=qcm]{--c:#c42d28}.mode[data-m=qa]{--c:#0f8f8a}.mode[data-m=memo]{--c:#7a4fe0}
+
+.fbox.m{background:var(--amber-soft);border-color:transparent}
+.fbox.m ol{margin:6px 0 0;padding-left:20px;font-size:15px}
+.fbox.m li{margin:5px 0}
+.fbox.w{background:var(--card);border:2px solid var(--blue)}
