@@ -523,15 +523,16 @@ function sfx(k){try{if(S.set.sfx===false)return;_ac=_ac||new (window.AudioContex
   seq.forEach(([f,d])=>{const o=_ac.createOscillator(),g=_ac.createGain();o.type=k==='ko'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.13,t+d+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(_ac.destination);o.start(t+d);o.stop(t+d+.22)});
   if(k==='ko'&&navigator.vibrate)navigator.vibrate(70)}catch(e){}}
 function confetti(n){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('canvas');c.className='confetti';c.width=innerWidth;c.height=innerHeight;document.body.appendChild(c);const g=c.getContext('2d');
-  const cols=['#2547b5','#c42d28','#17794e','#e0a100','#7a4fe0','#10a5c8'];const P=Array.from({length:n||80},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[(Math.random()*cols.length)|0]}));
+  const cols=['#7c4dff','#ff5ca8','#14b8a6','#fbbf24','#ff7a1a','#38bdf8'];const P=Array.from({length:n||80},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[(Math.random()*cols.length)|0]}));
   let f=0;(function tick(){g.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);g.restore()});
   if(++f<150)requestAnimationFrame(tick);else c.remove()})()}catch(e){}}
+function floatXP(n){try{const e=document.createElement('div');e.className='xpfloat';e.textContent='+'+n;document.body.appendChild(e);setTimeout(()=>e.remove(),950)}catch(e){}}
 function popStage(k){const s=$('#stage');if(!s)return;s.classList.remove('pop-ok','shake');void s.offsetWidth;s.classList.add(k)}
 function answered(ex,ok,info){
   if(R.locked)return;R.locked=true;info=info||{};
   if(ex.key&&!R.graded.has(ex.key)&&S.cards[ex.key]){R.graded.add(ex.key);grade(ex.key,ok&&!ex.retry)}
   sfx(ok?'ok':'ko');popStage(ok?'pop-ok':'shake');
-  if(ok){R.ok++;addXP(ex.retry?4:10);if(R.ok%6===0)confetti(36)}
+  if(ok){R.ok++;addXP(ex.retry?4:10);floatXP(ex.retry?4:10);if(R.ok%6===0)confetti(36)}
   else{R.ko++;if(!ex.retry)R.q.splice(Math.min(R.i+4,R.q.length),0,Object.assign({},ex,{retry:true}))}
   const f=$('#fb');f.className=ok?'ok':'ko';f.hidden=false;
   f.innerHTML=`<div class="in"><div class="msg">${ok?pick(PRAISE):'Pas tout à fait'}</div>${info.ans?`<div class="ans">${info.ans}${info.say?spk(info.say):''}</div>`:''}${info.note?`<div class="small">${info.note}</div>`:''}<button class="btn ${ok?'good':'bad'} block" id="cont">Continuer</button></div>`;
@@ -589,8 +590,10 @@ EX.listen2ru=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{
 const KBL='абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
 function typeUI(ex,o){
   const st=$('#stage');
-  st.innerHTML=`<div class="q">${o.q}</div><div class="qbox">${o.box}</div><div class="typebox"><input id="ans" class="field" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ta réponse en russe" placeholder="${'· '.repeat(o.len).trim()}"><div class="kb">${[...KBL].map(c=>`<button class="key" data-k="${c}">${c}</button>`).join('')}${o.sp?'<button class="key wide" data-k=" " aria-label="Espace">␣</button>':''}<button class="key wide" data-k="⌫" aria-label="Effacer">⌫</button></div><div class="row"><button class="btn ghost" id="hint">Indice</button><button class="btn grow" id="chk" disabled>Vérifier</button></div></div>`;
+  st.innerHTML=`<div class="q">${o.q}</div><div class="qbox">${o.box}</div><div class="typebox"><input id="ans" class="field" inputmode="${S.set.vk?'none':'text'}" lang="ru" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ta réponse en russe" placeholder="${'· '.repeat(o.len).trim()}"><div class="kb" id="vkb" ${S.set.vk?'':'hidden'}>${[...KBL].map(c=>`<button class="key" data-k="${c}">${c}</button>`).join('')}${o.sp?'<button class="key wide" data-k=" " aria-label="Espace">␣</button>':''}<button class="key wide" data-k="⌫" aria-label="Effacer">⌫</button></div><div class="row"><button class="btn ghost" id="vk">Clavier russe</button><button class="btn ghost" id="hint">Indice</button><button class="btn grow" id="chk" disabled>Vérifier</button></div></div>`;
   const inp=$('#ans'),chk=$('#chk');
+  $('#vk').onclick=()=>{S.set.vk=!S.set.vk;save();$('#vkb').hidden=!S.set.vk;inp.inputMode=S.set.vk?'none':'text';if(!S.set.vk)inp.focus()};
+  setTimeout(()=>{if(!S.set.vk)try{inp.focus()}catch(e){}},200);
   const upd=()=>{chk.disabled=!inp.value.trim()};
   inp.oninput=upd;
   $$('.key',st).forEach(b=>b.onclick=()=>{if(R.locked)return;const k=b.dataset.k;inp.value=k==='⌫'?inp.value.slice(0,-1):inp.value+k;upd()});
@@ -1091,7 +1094,7 @@ const exi=e=>`<button class="exi" data-say="${esc(e[0])}"><span class="ru">${ru(
 
 const VIEWS={};
 const LTITLE={1:'Premiers mots',2:'Lettres, sons, genre',3:'Mon, ton, dialogue',4:'Se présenter, avoir, verbes',5:'Pluriel, accusatif, adjectifs'};
-const MASCOT=`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="16" r="9" fill="#b9774a"/><circle cx="50" cy="16" r="9" fill="#b9774a"/><circle cx="14" cy="16" r="4.5" fill="#e7b48a"/><circle cx="50" cy="16" r="4.5" fill="#e7b48a"/><circle cx="32" cy="34" r="25" fill="#c98a58"/><ellipse cx="32" cy="42" rx="13" ry="10" fill="#f0cfa8"/><circle cx="23" cy="30" r="4" fill="#fff"/><circle cx="41" cy="30" r="4" fill="#fff"/><circle cx="24" cy="31" r="2.2" fill="#2b2b2b"/><circle cx="42" cy="31" r="2.2" fill="#2b2b2b"/><ellipse cx="32" cy="38" rx="4.5" ry="3.2" fill="#3b2a20"/><path d="M26 46q6 5 12 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 23q20-17 40 0" fill="#d92f2f"/><rect x="11" y="21" width="42" height="5" rx="2.5" fill="#fff"/></svg>`;
+const MASCOT=`<svg class="mascot" viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="16" r="9" fill="#b9774a"/><circle cx="50" cy="16" r="9" fill="#b9774a"/><circle cx="14" cy="16" r="4.5" fill="#e7b48a"/><circle cx="50" cy="16" r="4.5" fill="#e7b48a"/><circle cx="32" cy="34" r="25" fill="#c98a58"/><ellipse cx="32" cy="42" rx="13" ry="10" fill="#f0cfa8"/><circle cx="23" cy="30" r="4" fill="#fff"/><circle cx="41" cy="30" r="4" fill="#fff"/><circle cx="24" cy="31" r="2.2" fill="#2b2b2b"/><circle cx="42" cy="31" r="2.2" fill="#2b2b2b"/><ellipse cx="32" cy="38" rx="4.5" ry="3.2" fill="#3b2a20"/><path d="M26 46q6 5 12 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 23q20-17 40 0" fill="#d92f2f"/><rect x="11" y="21" width="42" height="5" rx="2.5" fill="#fff"/></svg>`;
 function pathHtml(F,plan){
   const cur=typeof F==='number'?F:0;
   const nodes=[5,4,3,2,1].map(L=>{const x=lessonStats(L);const pct=x.total?Math.round((x.sol+x.fam)/x.total*100):0;const isCur=L===cur;const done=pct>=80;
