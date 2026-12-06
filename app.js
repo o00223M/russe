@@ -1073,7 +1073,7 @@ function buildMode(id,p){
 }
 
 /* ===== vues, routeur, événements ===== */
-const TABS=[['today','Aujourd’hui','home'],['lessons','Leçons','book'],['phrases','Phrases','chat'],['words','Dico','list'],['alphabet','Alphabet','type']];
+const TABS=[['today','Accueil','home'],['lessons','Leçons','book'],['phrases','Phrases','chat'],['words','Dico','list'],['alphabet','Alphabet','type']];
 let V='today',WF={q:'',f:'all'},hideFr=true;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function updateHeader(){
@@ -1090,6 +1090,16 @@ const wchip=w=>`<button class="wchip" data-act="word" data-k="${w.k}"><span clas
 const exi=e=>`<button class="exi" data-say="${esc(e[0])}"><span class="ru">${ru(e[0])}</span><span><small>${esc(e[1])}</small><small>${esc(e[2])}</small></span></button>`;
 
 const VIEWS={};
+const LTITLE={1:'Premiers mots',2:'Lettres, sons, genre',3:'Mon, ton, dialogue',4:'Se présenter, avoir, verbes',5:'Pluriel, accusatif, adjectifs'};
+const MASCOT=`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="16" r="9" fill="#b9774a"/><circle cx="50" cy="16" r="9" fill="#b9774a"/><circle cx="14" cy="16" r="4.5" fill="#e7b48a"/><circle cx="50" cy="16" r="4.5" fill="#e7b48a"/><circle cx="32" cy="34" r="25" fill="#c98a58"/><ellipse cx="32" cy="42" rx="13" ry="10" fill="#f0cfa8"/><circle cx="23" cy="30" r="4" fill="#fff"/><circle cx="41" cy="30" r="4" fill="#fff"/><circle cx="24" cy="31" r="2.2" fill="#2b2b2b"/><circle cx="42" cy="31" r="2.2" fill="#2b2b2b"/><ellipse cx="32" cy="38" rx="4.5" ry="3.2" fill="#3b2a20"/><path d="M26 46q6 5 12 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 23q20-17 40 0" fill="#d92f2f"/><rect x="11" y="21" width="42" height="5" rx="2.5" fill="#fff"/></svg>`;
+function pathHtml(F,plan){
+  const cur=typeof F==='number'?F:0;
+  const nodes=[5,4,3,2,1].map(L=>{const x=lessonStats(L);const pct=x.total?Math.round((x.sol+x.fam)/x.total*100):0;const isCur=L===cur;const done=pct>=80;
+    const cls=isCur?'cur':done?'done':'n0';const act=isCur?`data-act="learn" data-l="${L}"`:`data-act="focus" data-l="${L}"`;
+    return `<div class="nw">${isCur?'<div class="bub">Commencer</div>':''}<div class="nring" style="--p:${pct}"><button class="node ${cls}" ${act} aria-label="Leçon ${L}">${done&&!isCur?'✓':L}</button></div><div class="nlabel">${esc(LTITLE[L])}<br>${x.seen}/${x.total} mots</div></div>`}).join('');
+  const title=cur?`Leçon ${cur}`:'Toutes les leçons';const sub=cur?LTITLE[cur]:'Mélange de tous tes mots';
+  return `<div class="unit"><div><small>${cur?'Leçon en cours':'Révision'}</small><h3>${esc(title)} · ${esc(sub)}</h3></div>${MASCOT}</div><div class="path">${nodes}</div>${plan}<button class="btn ghost block" data-act="focus" data-l="all">Tout mélanger (toutes les leçons)</button>`;
+}
 VIEWS.today=()=>{
   const st=stats(),xp=S.days[dkey()]||0,goal=S.set.goal,p=Math.min(1,xp/goal),C=2*Math.PI*42;
   const due=st.due,nl=Math.min(newLeft(),st.unseen);
@@ -1110,7 +1120,7 @@ VIEWS.today=()=>{
   ${typeof F==='number'?`<button class="btn soft block" data-act="learn" data-l="${F}">Apprendre la leçon ${F} (série de 12 mots)</button>`:''}
   ${st.unseen&&nl===0?`<button class="btn soft block" data-act="more">Apprendre 5 mots de plus</button>`:''}
   </section>
-  <section class="sec"><h2>Leçon en cours</h2><div class="modes" style="grid-template-columns:repeat(2,1fr)">${lessonCards}<button class="mode" data-act="focus" data-l="all" style="grid-column:1/-1;${F==='all'?'border-color:var(--blue);background:var(--blue-soft)':''}"><b>Toutes les leçons</b><span>Mélanger</span></button></div>${plan}</section>
+  <section class="sec">${pathHtml(F,plan)}</section>
   <section class="sec"><h2>Tes mots</h2><div class="card"><div class="stats"><div class="stat"><b>${st.unseen}</b><span>nouveaux</span></div><div class="stat"><b>${st.learn}</b><span>en cours</span></div><div class="stat"><b>${st.fam}</b><span>connus</span></div><div class="stat"><b>${st.sol}</b><span>solides</span></div></div><div class="meter" style="margin-top:12px" role="img" aria-label="Progression"><i style="width:${st.sol/st.total*100}%;background:var(--green)"></i><i style="width:${st.fam/st.total*100}%;background:var(--blue)"></i><i style="width:${st.learn/st.total*100}%;background:var(--amber)"></i></div><div class="legend"><span style="--c:var(--green)">solides</span><span style="--c:var(--blue)">connus</span><span style="--c:var(--amber)">en cours</span></div></div></section>
   ${(()=>{const sp=typeof F==='number'?MODES.filter(m=>MODE_L[m[0]]&&modeShown(m[0],F)):[];return sp.length?`<section class="sec"><h2>Jeux de la leçon ${F}</h2><div class="modes feat">${sp.map((m,i)=>`<button class="mode" data-act="mode" data-m="${m[0]}" data-p="l${F}" style="--i:${i}">${ico(m[3])}<b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div></section>`:''})()}
   <section class="sec"><h2>S’entraîner</h2><div class="modes">${MODES.filter(m=>(m[0]!=='dict'||audioOK)&&(!MODE_L[m[0]]||F==='all')).map((m,i)=>`<button class="mode" data-act="mode" data-m="${m[0]}" style="--i:${i}">${ico(m[3])}<b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>
