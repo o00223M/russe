@@ -417,11 +417,11 @@ const VOICED='БВГДЖЗ',UNVOICED='ПФКТШСХЦ',SONANT='ЛМНР',VOWEL=
 const PAIR={Б:'П',В:'Ф',Г:'К',Д:'Т',Ж:'Ш',З:'С',П:'Б',Ф:'В',К:'Г',Т:'Д',Ш:'Ж',С:'З'};
 
 /* ----- état ----- */
-const LSK='ru-parcours-v2';
-let S={v:2,cards:{},days:{},set:{goal:50,np:12,focus:3,hand:true,pr:true,slow:false,auto:true},newToday:{d:'',n:0},up:0};
+const LSK=(typeof CFG!=='undefined'&&CFG.key)||'ru-parcours-v2';
+let S={v:2,cards:{},days:{},set:{goal:50,np:12,focus:(typeof CFG!=='undefined'&&CFG.focus)||3,hand:true,pr:true,slow:false,auto:true},newToday:{d:'',n:0},up:0};
 const dkey=(t)=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function normalizeState(o){
-  const d={v:2,cards:{},days:{},set:{goal:50,np:12,focus:3,hand:true,pr:true,slow:false,auto:true},newToday:{d:'',n:0},up:0};
+  const d={v:2,cards:{},days:{},set:{goal:50,np:12,focus:(typeof CFG!=='undefined'&&CFG.focus)||3,hand:true,pr:true,slow:false,auto:true},newToday:{d:'',n:0},up:0};
   if(!o||typeof o!=='object')return d;
   d.cards=o.cards&&typeof o.cards==='object'?o.cards:{};
   d.days=o.days&&typeof o.days==='object'?o.days:{};
@@ -730,7 +730,8 @@ EX.cimp=ex=>{
 const plainRu=t=>ru(strip(t));
 const FRW=t=>{const w=BYK[strip(t).toLowerCase()];return w?w.fr:''};
 const MODE_L={dlg:[3],conj:[4,5],plur:[5],adj:[5],acc:[5],chey:[5],gap:[5],quest:[5],cols:[5],theme:[5],abc:[5],anto:[5]};
-const modeShown=(id,F)=>!MODE_L[id]||F==='all'||MODE_L[id].includes(+F);
+const modeOK=id=>typeof CFG==='undefined'||!CFG.modes||CFG.modes.includes(id);
+const modeShown=(id,F)=>modeOK(id)&&(!MODE_L[id]||F==='all'||MODE_L[id].includes(+F));
 EX.gch=ex=>choose(ex,ex.o);
 EX.gtype=ex=>typeUI(ex,ex.u);
 EX.gorder=ex=>{
@@ -1076,7 +1077,7 @@ function buildMode(id,p){
 }
 
 /* ===== vues, routeur, événements ===== */
-const TABS=[['today','Accueil','home'],['lessons','Leçons','book'],['phrases','Phrases','chat'],['words','Dico','list'],['alphabet','Alphabet','type']];
+const TABS=(typeof CFG!=='undefined'&&CFG.tabs)||[['today','Accueil','home'],['lessons','Leçons','book'],['phrases','Phrases','chat'],['words','Dico','list'],['alphabet','Alphabet','type']];
 let V='today',WF={q:'',f:'all'},hideFr=true;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function updateHeader(){
@@ -1093,11 +1094,12 @@ const wchip=w=>`<button class="wchip" data-act="word" data-k="${w.k}"><span clas
 const exi=e=>`<button class="exi" data-say="${esc(e[0])}"><span class="ru">${ru(e[0])}</span><span><small>${esc(e[1])}</small><small>${esc(e[2])}</small></span></button>`;
 
 const VIEWS={};
-const LTITLE={1:'Premiers mots',2:'Lettres, sons, genre',3:'Mon, ton, dialogue',4:'Se présenter, avoir, verbes',5:'Pluriel, accusatif, adjectifs'};
+const LNUMS=(typeof CFG!=='undefined'&&CFG.lessons)||[1,2,3,4,5];
+const LTITLE=(typeof CFG!=='undefined'&&CFG.titles)||{1:'Premiers mots',2:'Lettres, sons, genre',3:'Mon, ton, dialogue',4:'Se présenter, avoir, verbes',5:'Pluriel, accusatif, adjectifs'};
 const MASCOT=`<svg class="mascot" viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="16" r="9" fill="#b9774a"/><circle cx="50" cy="16" r="9" fill="#b9774a"/><circle cx="14" cy="16" r="4.5" fill="#e7b48a"/><circle cx="50" cy="16" r="4.5" fill="#e7b48a"/><circle cx="32" cy="34" r="25" fill="#c98a58"/><ellipse cx="32" cy="42" rx="13" ry="10" fill="#f0cfa8"/><circle cx="23" cy="30" r="4" fill="#fff"/><circle cx="41" cy="30" r="4" fill="#fff"/><circle cx="24" cy="31" r="2.2" fill="#2b2b2b"/><circle cx="42" cy="31" r="2.2" fill="#2b2b2b"/><ellipse cx="32" cy="38" rx="4.5" ry="3.2" fill="#3b2a20"/><path d="M26 46q6 5 12 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 23q20-17 40 0" fill="#d92f2f"/><rect x="11" y="21" width="42" height="5" rx="2.5" fill="#fff"/></svg>`;
 function pathHtml(F,plan){
   const cur=typeof F==='number'?F:0;
-  const nodes=[5,4,3,2,1].map(L=>{const x=lessonStats(L);const pct=x.total?Math.round((x.sol+x.fam)/x.total*100):0;const isCur=L===cur;const done=pct>=80;
+  const nodes=LNUMS.slice().reverse().map(L=>{const x=lessonStats(L);const pct=x.total?Math.round((x.sol+x.fam)/x.total*100):0;const isCur=L===cur;const done=pct>=80;
     const cls=isCur?'cur':done?'done':'n0';const act=isCur?`data-act="learn" data-l="${L}"`:`data-act="focus" data-l="${L}"`;
     return `<div class="nw">${isCur?'<div class="bub">Commencer</div>':''}<div class="nring" style="--p:${pct}"><button class="node ${cls}" ${act} aria-label="Leçon ${L}">${done&&!isCur?'✓':L}</button></div><div class="nlabel">${esc(LTITLE[L])}<br>${x.seen}/${x.total} mots</div></div>`}).join('');
   const title=cur?`Leçon ${cur}`:'Toutes les leçons';const sub=cur?LTITLE[cur]:'Mélange de tous tes mots';
@@ -1112,14 +1114,14 @@ VIEWS.today=()=>{
   const tip=TIPS[(Math.floor(Date.now()/DAY))%TIPS.length];
   const done=xp>=goal;
   const F=S.set.focus;
-  const lessonCards=[1,2,3,4,5].map(L=>{const x=lessonStats(L);const pct=Math.round((x.sol+x.fam)/x.total*100);return `<button class="mode" data-act="focus" data-l="${L}" style="${F===L?'border-color:var(--blue);background:var(--blue-soft)':''}" aria-pressed="${F===L}"><b>Leçon ${L}</b><span>${x.seen}/${x.total} mots vus</span><div class="meter" style="height:8px;margin-top:4px"><i style="width:${x.sol/x.total*100}%;background:var(--green)"></i><i style="width:${x.fam/x.total*100}%;background:var(--blue)"></i><i style="width:${(x.seen-x.sol-x.fam)/x.total*100}%;background:var(--amber)"></i></div></button>`}).join('');
+  const lessonCards=LNUMS.map(L=>{const x=lessonStats(L);const pct=Math.round((x.sol+x.fam)/x.total*100);return `<button class="mode" data-act="focus" data-l="${L}" style="${F===L?'border-color:var(--blue);background:var(--blue-soft)':''}" aria-pressed="${F===L}"><b>Leçon ${L}</b><span>${x.seen}/${x.total} mots vus</span><div class="meter" style="height:8px;margin-top:4px"><i style="width:${x.sol/x.total*100}%;background:var(--green)"></i><i style="width:${x.fam/x.total*100}%;background:var(--blue)"></i><i style="width:${(x.seen-x.sol-x.fam)/x.total*100}%;background:var(--amber)"></i></div></button>`}).join('');
   const fl=typeof F==='number'?lessonStats(F):null;
   const per=fl&&fl.left?Math.ceil(fl.left/5):0;
   const plan=fl&&fl.left?`<div class="card flat small"><b>Plan pour la leçon ${F}</b><br>Il te reste ${fl.left} mots à découvrir. Pour tout voir en 5 jours et garder 2 jours de révision : <b>${per} mots par jour</b>.${S.set.np!==per?`<div style="margin-top:8px"><button class="btn soft" data-act="np" data-n="${per}">Mettre ${per} mots par jour</button></div>`:` Réglé sur ${per} par jour.`}</div>`:'';
   return `<section class="sec"><div class="card hero hero2"><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="${done?'var(--green)':'var(--blue)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><div class="num">${xp}<small>/ ${goal} pts</small></div></div><div><h1>${done?'Objectif atteint':'Séance du jour'}</h1><p class="muted small">${st.seen} mots vus sur ${st.total}. ${due?`${due} à réviser.`:'Rien à réviser pour le moment.'}</p></div></div>
   <button class="btn block" data-act="daily" ${n?'':'disabled'}>${n?`Commencer la séance`:'Rien pour aujourd’hui'}</button>
-  ${F===3||F==='all'?`<button class="btn soft block" data-act="mode" data-m="dlg" data-p="l3">Dialogue à mémoriser (exercice 24)</button>`:''}
-  ${F===4||F===5||F==='all'?`<button class="btn soft block" data-act="mode" data-m="conj" data-p="l${F==='all'?5:F}">Conjugaison : maîtriser les verbes</button>`:''}
+  ${modeOK('dlg')&&(F===3||F==='all')?`<button class="btn soft block" data-act="mode" data-m="dlg" data-p="l3">Dialogue à mémoriser (exercice 24)</button>`:''}
+  ${modeOK('conj')&&(F===4||F===5||F==='all')?`<button class="btn soft block" data-act="mode" data-m="conj" data-p="l${F==='all'?5:F}">Conjugaison : maîtriser les verbes</button>`:''}
   ${typeof F==='number'?`<button class="btn soft block" data-act="learn" data-l="${F}">Apprendre la leçon ${F} (série de 12 mots)</button>`:''}
   ${st.unseen&&nl===0?`<button class="btn soft block" data-act="more">Apprendre 5 mots de plus</button>`:''}
   </section>
@@ -1127,7 +1129,7 @@ VIEWS.today=()=>{
   <section class="sec"><h2>Tes mots</h2><div class="card"><div class="stats"><div class="stat"><b>${st.unseen}</b><span>nouveaux</span></div><div class="stat"><b>${st.learn}</b><span>en cours</span></div><div class="stat"><b>${st.fam}</b><span>connus</span></div><div class="stat"><b>${st.sol}</b><span>solides</span></div></div><div class="meter" style="margin-top:12px" role="img" aria-label="Progression"><i style="width:${st.sol/st.total*100}%;background:var(--green)"></i><i style="width:${st.fam/st.total*100}%;background:var(--blue)"></i><i style="width:${st.learn/st.total*100}%;background:var(--amber)"></i></div><div class="legend"><span style="--c:var(--green)">solides</span><span style="--c:var(--blue)">connus</span><span style="--c:var(--amber)">en cours</span></div></div></section>
   ${(()=>{const sp=typeof F==='number'?MODES.filter(m=>MODE_L[m[0]]&&modeShown(m[0],F)):[];return sp.length?`<section class="sec"><h2>Jeux de la leçon ${F}</h2><div class="modes feat">${sp.map((m,i)=>`<button class="mode" data-act="mode" data-m="${m[0]}" data-p="l${F}" style="--i:${i}">${ico(m[3])}<b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div></section>`:''})()}
   <section class="sec"><h2>S’entraîner</h2><div class="modes">${MODES.filter(m=>(m[0]!=='dict'||audioOK)&&(!MODE_L[m[0]]||F==='all')).map((m,i)=>`<button class="mode" data-act="mode" data-m="${m[0]}" style="--i:${i}">${ico(m[3])}<b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>
-  <div class="seg" role="group" aria-label="Portée">${[['l5','Leçon 5'],['l4','Leçon 4'],['l3','Leçon 3'],['l2','Leçon 2'],['l1','Leçon 1'],['all','Tout'],['weak','Mes points faibles']].map(x=>`<button data-act="pool" data-p="${x[0]}" aria-pressed="${POOL===x[0]}">${x[1]}</button>`).join('')}</div></section>
+  <div class="seg" role="group" aria-label="Portée">${LNUMS.slice().reverse().map(n=>['l'+n,'Leçon '+n]).concat([['all','Tout'],['weak','Mes points faibles']]).map(x=>`<button data-act="pool" data-p="${x[0]}" aria-pressed="${POOL===x[0]}">${x[1]}</button>`).join('')}</div></section>
   <section class="sec"><h2>7 derniers jours</h2><div class="card"><div class="week">${wk.map(x=>`<div><i class="${x[1]?'':'z'}" style="height:${Math.max(4,x[1]/mx*60)}px"></i><span>${x[0]}</span></div>`).join('')}</div></div></section>
   <section class="sec"><div class="card flat small"><b>Pourquoi ces jeux marchent</b><ul style="margin:6px 0 0;padding-left:18px"><li><b>Se tester</b> : essayer de retrouver le mot fixe mieux que relire. Les exercices te demandent toujours de produire la réponse.</li><li><b>Répéter à intervalles croissants</b> : un mot réussi revient après 1, 2, 4, 8 puis 16 jours. Un mot raté revient dans 10 minutes.</li><li><b>Image et mot ensemble</b> : la photo donne un deuxième chemin vers le mot.</li><li><b>Écrire et écouter</b> : le clavier russe, la dictée et les anagrammes entraînent l’orthographe.</li><li><b>Mélanger les exercices</b> : changer de jeu rend l’apprentissage plus lent mais plus durable.</li></ul></div></section>
   <section class="sec"><div class="tip"><b>Astuce.</b> ${esc(tip)}</div>
@@ -1145,15 +1147,15 @@ VIEWS.alphabet=()=>{
   <section class="sec"><h2>Les 33 lettres</h2><p class="lead">Touche une lettre pour l’écouter et voir un exemple. Les lettres en pointillés ne sont pas encore dans ton manuel.</p><div class="agrid">${LET.map(l=>`<button class="ltile ${l.book?'':'off'}" data-act="letter" data-i="${l.i}"><small class="num">${l.i+1}</small><span class="ru">${l.U}${l.l}</span><small>${esc(l.snd)}</small></button>`).join('')}</div><div class="row"><button class="btn ghost grow" data-act="sayab">Écouter l’alphabet</button><button class="btn soft grow" data-act="mode" data-m="alpha">Lettres et sons</button></div></section>`;
 };
 VIEWS.lessons=()=>{
-  return `<section class="sec"><h2>Les leçons</h2><p class="lead">Les règles de ton manuel, expliquées, avec les mots de chaque leçon.</p>${levelCard()}</section>${fichesGrid()}<section class="sec"><h2>Leçon par leçon</h2>
-  ${[5,4,3,2,1].map(L=>{
+  return `<section class="sec"><h2>Les leçons</h2><p class="lead">Les règles de ton manuel, expliquées, avec les mots de chaque leçon.</p>${(typeof CFG!=='undefined'&&CFG.level)||levelCard()}</section>${fichesGrid()}<section class="sec"><h2>Leçon par leçon</h2>
+  ${LNUMS.slice().reverse().map(L=>{
     const ORD=['Й :','Я, Ё, Ю','Consonnes dures','Я, е, и','Les pronoms','À chaque pronom','Мой, твой','Его, её','Répondre','Ш devant','Кто ?','Ты ou','Dire non','Où ?','Demander','Ё est','Intonation ИК-4','Tableau des'];
     const oi=r=>{const i=ORD.findIndex(p=>r[0].startsWith(p));return i<0?99:i};
     const rs=RULES.filter(r=>r[1]===L).sort((a,b)=>L===3?oi(a)-oi(b):0),ws=W.filter(w=>w.Ls.includes(L)),mem=L===3?DIALOGS.find(d=>d[3]==='mem'):null;
-    return `<details class="les" ${L===5?'open':''}><summary>Leçon ${L}<span class="pill">${ws.length} mots</span><span class="pill g">${lessonStats(L).sol+lessonStats(L).fam} connus</span></summary><div class="les-in">
+    return `<details class="les" ${L===LNUMS[LNUMS.length-1]?'open':''}><summary>Leçon ${L}<span class="pill">${ws.length} mots</span><span class="pill g">${lessonStats(L).sol+lessonStats(L).fam} connus</span></summary><div class="les-in">
     ${mem?`<div class="card flat"><span class="pill r">À mémoriser</span> <b>${esc(mem[0].replace('À mémoriser : ',''))}</b><p class="small muted">Ton cahier indique « à mémoriser » pour ce dialogue de l’exercice 24.</p><button class="btn block" data-act="mode" data-m="dlg" data-p="l3">Apprendre ce dialogue</button></div>`:''}
-    ${L===4||L===5?`<div class="card flat"><span class="pill r">Nouveau</span> <b>Jeu de conjugaison</b><p class="small muted">Terminaisons, formes, phrases à compléter, tableau à ranger.</p><button class="btn block" data-act="mode" data-m="conj" data-p="l${L}">Maîtriser la conjugaison</button></div>`:''}
-    ${L===5?`<div class="card flat"><span class="pill r">Nouveau</span> <b>Jeux de la leçon 5</b><p class="small muted">Les exercices du manuel, en jeux.</p><div class="row" style="flex-wrap:wrap;gap:8px">${MODES.filter(m=>MODE_L[m[0]]&&MODE_L[m[0]].includes(5)&&m[0]!=='conj').map(m=>`<button class="btn soft" data-act="mode" data-m="${m[0]}" data-p="l5">${m[1]}</button>`).join('')}</div></div>`:''}
+    ${modeOK('conj')&&(L===4||L===5)?`<div class="card flat"><span class="pill r">Nouveau</span> <b>Jeu de conjugaison</b><p class="small muted">Terminaisons, formes, phrases à compléter, tableau à ranger.</p><button class="btn block" data-act="mode" data-m="conj" data-p="l${L}">Maîtriser la conjugaison</button></div>`:''}
+    ${modeOK('plur')&&L===5?`<div class="card flat"><span class="pill r">Nouveau</span> <b>Jeux de la leçon 5</b><p class="small muted">Les exercices du manuel, en jeux.</p><div class="row" style="flex-wrap:wrap;gap:8px">${MODES.filter(m=>MODE_L[m[0]]&&MODE_L[m[0]].includes(5)&&m[0]!=='conj').map(m=>`<button class="btn soft" data-act="mode" data-m="${m[0]}" data-p="l5">${m[1]}</button>`).join('')}</div></div>`:''}
     ${(()=>{const fs=FICHES.filter(f=>f.l===L);return fs.length?`<div class="rule"><h3>Fiches « Comprendre »</h3><div class="words-inline">${fs.map(f=>`<button class="wchip" data-act="fiche" data-id="${f.id}">${f.ic} ${esc(f.t)}</button>`).join('')}</div></div>`:''})()}
     ${rs.map(r=>{const m=r[0].match(/ИК-(\d)/);return `<div class="rule"><h3>${esc(r[0])}</h3>${m?contour(+m[1]):''}<p>${esc(r[2])}</p><div class="ex">${r[3].map(exi).join('')}</div></div>`}).join('')}
     <div class="rule"><h3>Mots de la leçon ${L}</h3><div class="words-inline">${ws.map(wchip).join('')}</div></div>
@@ -1188,7 +1190,7 @@ function wordList(){
   return out;
 }
 VIEWS.words=()=>{
-  const WL=wordList();const F=[['all','Toutes'],['l1','Leçon 1'],['l2','Leçon 2'],['l3','Leçon 3'],['l4','Leçon 4'],['l5','Leçon 5']];
+  const WL=wordList();const F=[['all','Toutes']].concat(LNUMS.map(n=>['l'+n,'Leçon '+n]));
   return `<section class="sec"><h2>Dictionnaire</h2><p class="small muted" id="dcount">${WF.cnt||''}</p><input class="search" type="search" placeholder="Tape un mot en russe ou en français" value="${esc(WF.q)}" aria-label="Chercher" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="filters">${F.map(f=>`<button class="fchip" data-act="filt" data-f="${f[0]}" aria-pressed="${WF.f===f[0]}">${f[1]}</button>`).join('')}<button class="fchip" data-act="dsort" aria-pressed="false">${WF.s==='fr'?'Tri : français':'Tri : русский'}</button></div><div class="wl" id="wlist">${WL}</div></section>`;
 };
 /* ----- fiches « Comprendre » et fiche de niveau ----- */
