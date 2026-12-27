@@ -434,6 +434,8 @@ W.forEach(w=>{if(w.L!==4&&typeof L4X!=='undefined'&&L4X.has(w.k))w.Ls.push(4)});
 W.forEach(w=>{if(w.L!==5&&typeof L5X!=='undefined'&&L5X.has(w.k))w.Ls.push(5)});
 W.forEach(w=>{if(w.L!==8&&typeof L8X!=='undefined'&&L8X.has(w.k)&&!w.Ls.includes(8))w.Ls.push(8)});
 W.forEach(w=>{if(w.L!==7&&typeof L7X!=='undefined'&&L7X.has(w.k))w.Ls.push(7)});
+// sections cachées : un mot déjà vu peut compter pour d'autres cours (LX = {clé: [leçons]})
+if(typeof LX!=='undefined')W.forEach(w=>{(LX[w.k]||[]).forEach(l=>{if(!w.Ls.includes(l))w.Ls.push(l)})});
 const BYK=Object.fromEntries(W.map(w=>[w.k,w]));
 const PRIO=['это','мама','папа','он','она','да','тут','там','дома','дом','кто','брат','друг','подруга','и','как'];
 const sortKey=w=>w.L*1000+(PRIO.includes(w.k)?PRIO.indexOf(w.k):100+w.i);
@@ -629,6 +631,7 @@ EX.img2ru=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{q:'
 EX.ru2img=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{q:'Quelle image correspond à ce mot ?',box:`<div class="big ru">${ru(w.ru)}</div>${spk(w.ru)}`,opts:o.map(x=>({h:pic(x),v:x.k})),right:w.k,ans:ansW(w),say:w.ru});if(S.set.auto&&audioOK)setTimeout(()=>say(w.ru),200)};
 EX.fr2ru=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{q:'Comment dit-on en russe ?',box:`<div class="mid" style="font-weight:800">${esc(w.fr)}</div>`,opts:o.map(x=>({h:`<span class="ru">${ru(x.ru)}</span>`,v:x.k})),right:w.k,ans:ansW(w),say:w.ru})};
 EX.ru2fr=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{q:'Que veut dire ce mot ?',box:`<div class="big ru">${ru(w.ru)}</div>${spk(w.ru)}`,opts:o.map(x=>({h:esc(x.fr),v:x.k})),right:w.k,cls:'one',ans:ansW(w),say:w.ru});if(S.set.auto&&audioOK)setTimeout(()=>say(w.ru),200)};
+EX.listen2fr=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{q:'Écoute : que veut dire ce mot ?',box:`<div class="row" style="justify-content:center">${spk(w.ru)}${spk(w.ru,true)}</div>`,opts:o.map(x=>({h:esc(x.fr),v:x.k})),right:w.k,cls:'one',ans:ansW(w),say:w.ru});setTimeout(()=>say(w.ru),200)};
 EX.listen2ru=ex=>{const w=ex.w;const o=shuf([w].concat(others(w,3)));choose(ex,{q:'Écoute, puis choisis le mot',box:`<div class="row" style="justify-content:center">${spk(w.ru)}${spk(w.ru,true)}</div>`,opts:o.map(x=>({h:`<span class="ru">${ru(x.ru)}</span>`,v:x.k})),right:w.k,ans:ansW(w),say:w.ru});setTimeout(()=>say(w.ru),200)};
 const KBL='абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
 function typeUI(ex,o){
@@ -1104,6 +1107,7 @@ const MODES=[
 ['recog','Reconnaître','Image, mot, son','img'],
 ['write','Écrire','Tape le mot en russe','pen'],
 ['dict','Dictée','Écoute et écris','ear'],
+['listen','Écoute et comprends','Entends le mot, trouve le sens','ear'],
 ['pairs','Paires','Relie image et mot','pairs'],
 ['genre','он, она, оно','Trouve le genre','layers'],
 ['build','Phrases','Construis la phrase','blocks'],
@@ -1140,6 +1144,7 @@ function buildMode(id,p){
   const lp=/^l\d$/.test(p)?+p[1]:0;
   const sp=SENT.filter(s=>!lp||s.L===lp);
   if(id==='recog'){const T=['img2ru','ru2img','fr2ru','ru2fr'].concat(audioOK?['listen2ru']:[]);pool.slice(0,12).forEach(w=>q.push({t:T[(Math.random()*T.length)|0],key:w.k,w}))}
+  else if(id==='listen'){const T=audioOK?['listen2fr','listen2fr','listen2ru']:['ru2fr'];pool.slice(0,12).forEach(w=>q.push({t:T[(Math.random()*T.length)|0],key:w.k,w}))}
   else if(id==='write')pool.slice(0,8).forEach(w=>q.push({t:'typeru',key:w.k,w}));
   else if(id==='dict')pool.slice(0,8).forEach(w=>q.push({t:'dictee',key:w.k,w}));
   else if(id==='pairs'){for(let i=0;i<3;i++){const g=shuf(pool.filter(w=>IMG[w.pk])).slice(i*6,i*6+6);if(g.length>=4)q.push({t:'pairs',ws:g})}}
@@ -1244,7 +1249,7 @@ VIEWS.alphabet=()=>{
 /* ----- v26 : page de leçon distincte + onglet Exercices ----- */
 let LP=null,LS='learn',XL=null;
 const CXA=()=>typeof CX!=='undefined'?CX:[];
-const BASEM=['recog','write','dict','pairs','build','scramble','blitz','tf','exam'];
+const BASEM=['recog','listen','write','dict','pairs','build','scramble','blitz','tf','exam'];
 const qcmOf=L=>QCM.filter(x=>FICHE_BY_ID[x[3]]&&FICHE_BY_ID[x[3]].l===L).length>=8;
 function lessonModes(L){
   if(L==='all')return MODES.filter(m=>modeOK(m[0])&&(m[0]!=='dict'||audioOK)).map(m=>m[0]);
@@ -1277,7 +1282,7 @@ function lessonPage(L){
   else if(LS==='fiches'){const ORD=['Й :','Я, Ё, Ю','Consonnes dures','Я, е, и','Les pronoms','À chaque pronom','Мой, твой','Его, её','Répondre','Ш devant','Кто ?','Ты ou','Dire non','Où ?','Demander','Ё est','Intonation ИК-4','Tableau des'];const oi=r=>{const i=ORD.findIndex(p=>r[0].startsWith(p));return i<0?99:i};
     body=`${fs.length?`<div class="fgrid">${fs.map(f=>`<button class="fcard" data-act="fiche" data-id="${f.id}"><span class="fic">${f.ic}</span><b>${esc(f.t)}</b><span>${esc(f.r)}</span></button>`).join('')}</div>`:'<p class="muted small">Pas encore de fiche pour cette leçon.</p>'}
     ${rs.length?`<h3 class="subh">Règles de la leçon</h3>${rs.slice().sort((a,b)=>L===3?oi(a)-oi(b):0).map(r=>{const m=r[0].match(/ИК-(\d)/);return `<div class="rule"><h3>${esc(r[0])}</h3>${m?contour(+m[1]):''}<p>${esc(r[2])}</p><div class="ex">${r[3].map(exi).join('')}</div></div>`}).join('')}`:''}`}
-  else if(LS==='cours'){body=cx.length?`<p class="lead">Les exercices de ta feuille, dans l'ordre des pages. Les textes sont réécrits avec nos phrases, sur le même modèle. Tu peux les refaire autant que tu veux.</p><div class="cxlist">${cx.map(e=>{const sc=cxScore(e);const nq=e.it.filter(i=>i[0]!=='r').length,nr=e.it.length-nq;return `<button class="cxi" data-act="cx" data-l="${L}" data-n="${esc(e.n)}"><div class="cxn">${esc(e.n)}</div><div class="cxb"><b>${esc(e.t)}</b><span class="ru small">${ru(e.k)}</span><small>p. ${e.p} · ${nr?nr+' à lire':''}${nr&&nq?' · ':''}${nq?nq+' questions':''}</small></div><div class="cxs ${sc===null?'':sc>=80?'ok':'mid'}">${sc===null?'Faire':sc+'%'}</div></button>`}).join('')}</div>`:`<div class="card flat small">Les exercices de ta feuille pour la leçon ${L} ne sont pas encore ajoutés. Envoie-moi les photos et je les transforme en exercices interactifs.</div>`}
+  else if(LS==='cours'){body=cx.length?`<p class="lead">${typeof CFG!=='undefined'?'Des exercices comme ta fiche du cours (continue la phrase, choisis le bon mot, écris-le) pour retenir les mots vite. Refais-les jusqu\'à 100 %.':'Les exercices de ta feuille, dans l\'ordre des pages. Les textes sont réécrits avec nos phrases, sur le même modèle. Tu peux les refaire autant que tu veux.'}</p><div class="cxlist">${cx.map(e=>{const sc=cxScore(e);const nq=e.it.filter(i=>i[0]!=='r').length,nr=e.it.length-nq;return `<button class="cxi" data-act="cx" data-l="${L}" data-n="${esc(e.n)}"><div class="cxn">${esc(e.n)}</div><div class="cxb"><b>${esc(e.t)}</b><span class="ru small">${ru(e.k)}</span><small>${typeof CFG!=='undefined'?'':'p. '}${e.p} · ${nr?nr+' à lire':''}${nr&&nq?' · ':''}${nq?nq+' questions':''}</small></div><div class="cxs ${sc===null?'':sc>=80?'ok':'mid'}">${sc===null?'Faire':sc+'%'}</div></button>`}).join('')}</div>`:`<div class="card flat small">Les exercices de ta feuille pour la leçon ${L} ne sont pas encore ajoutés. Envoie-moi les photos et je les transforme en exercices interactifs.</div>`}
   else if(LS==='mots'){const ws=W.filter(w=>w.Ls.includes(L));body=`<div class="rule"><h3>${ws.length} mots</h3><p class="small muted">Touche un mot pour l'écouter et voir sa fiche.</p><div class="words-inline">${ws.map(wchip).join('')}</div></div>`}
   else{const ds=DIALOGS.filter(d=>d[1]===L),ss=SENT.filter(s=>s.L===L||s.l===L);
     body=`<div class="row"><label class="tgl"><input type="checkbox" ${hideFr?'checked':''} data-act="hf"> Cacher le français</label></div>
